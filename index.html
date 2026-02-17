@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>photeditor|Online Photo Editor Free</title>
+    <link rel="icon" href="img/icon.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: #1e1e1e;
+            color: white;
+        }
+
+        .app {
+            display: flex;
+            height: 100vh;
+        }
+
+        .toolbar {
+            width: 250px;
+            background: #2b2b2b;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .toolbar button {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 8px;
+            border: none;
+            cursor: pointer;
+            background: #444;
+            color: white;
+        }
+
+        .toolbar input[type="range"] {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .canvas-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #111;
+        }
+
+        canvas {
+            background: white;
+            max-width: 90%;
+            max-height: 90%;
+            cursor: crosshair;
+        }
+    </style>
+    <!DOCTYPE html>
+    <html lang="ar">
+
+    <head>
+        <meta charset="UTF-8">
+        <title>Mini Photoshop</title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+
+    <body>
+        <div class="app">
+
+            <div class="toolbar">
+                <input type="file" id="upload">
+
+                <button onclick="rotateImage()">🔄 Rotate</button>
+                <button onclick="enableCrop()">✂️ Crop</button>
+                <button onclick="enableDraw()">🖌️ Draw</button>
+                <button onclick="enableEraser()">🧹 Eraser</button>
+                <button onclick="undo()">↩️ Undo</button>
+                <button onclick="downloadImage()">💾 Download</button>
+
+                <hr>
+
+                <label>Brightness</label>
+                <input type="range" id="brightness" min="0" max="200" value="100">
+
+                <label>Contrast</label>
+                <input type="range" id="contrast" min="0" max="200" value="100">
+
+                <label>Zoom</label>
+                <input type="range" id="zoom" min="50" max="200" value="100">
+            </div>
+
+            <div class="canvas-container">
+                <canvas id="canvas"></canvas>
+            </div>
+
+        </div>
+
+        <script src="scripte.js"></script>
+        <script>
+            const canvas = document.getElementById("canvas");
+            const ctx = canvas.getContext("2d");
+
+            const upload = document.getElementById("upload");
+            const brightness = document.getElementById("brightness");
+            const contrast = document.getElementById("contrast");
+            const zoom = document.getElementById("zoom");
+
+            let img = new Image();
+            let history = [];
+            let drawing = false;
+            let tool = "none";
+            let scale = 1;
+            let rotation = 0;
+
+            upload.onchange = function () {
+                const reader = new FileReader();
+                reader.onload = function () {
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(upload.files[0]);
+            };
+
+            img.onload = function () {
+                canvas.width = img.width;
+                canvas.height = img.height;
+                drawImage();
+            };
+
+            function saveState() {
+                history.push(canvas.toDataURL());
+            }
+
+            function undo() {
+                if (history.length > 0) {
+                    let last = new Image();
+                    last.src = history.pop();
+                    last.onload = () => {
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(last, 0, 0);
+                    };
+                }
+            }
+
+            function drawImage() {
+                ctx.save();
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.filter = `brightness(${brightness.value}%) contrast(${contrast.value}%)`;
+                ctx.translate(canvas.width / 2, canvas.height / 2);
+                ctx.rotate(rotation * Math.PI / 180);
+                ctx.scale(scale, scale);
+                ctx.drawImage(img, -img.width / 2, -img.height / 2);
+                ctx.restore();
+            }
+
+            brightness.oninput = drawImage;
+            contrast.oninput = drawImage;
+
+            zoom.oninput = function () {
+                scale = zoom.value / 100;
+                drawImage();
+            };
+
+            function rotateImage() {
+                saveState();
+                rotation += 90;
+                drawImage();
+            }
+
+            function enableDraw() {
+                tool = "draw";
+            }
+
+            function enableEraser() {
+                tool = "erase";
+            }
+
+            canvas.addEventListener("mousedown", (e) => {
+                if (tool === "draw" || tool === "erase") {
+                    drawing = true;
+                    ctx.beginPath();
+                }
+            });
+
+            canvas.addEventListener("mousemove", (e) => {
+                if (!drawing) return;
+
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                ctx.lineWidth = 5;
+                ctx.lineCap = "round";
+
+                if (tool === "draw") {
+                    ctx.strokeStyle = "red";
+                } else if (tool === "erase") {
+                    ctx.strokeStyle = "white";
+                }
+
+                ctx.lineTo(x, y);
+                ctx.stroke();
+            });
+
+            canvas.addEventListener("mouseup", () => {
+                if (drawing) {
+                    drawing = false;
+                    saveState();
+                }
+            });
+
+            function downloadImage() {
+                const link = document.createElement("a");
+                link.download = "mini-photoshop.png";
+                link.href = canvas.toDataURL();
+                link.click();
+            }
+
+        </script>
+    </body>
+
+    </html>
+
+</body>
+
+</html>
